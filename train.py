@@ -19,10 +19,11 @@ def train(config: Config) -> None:
     optimizer = torch.optim.Adam(model.parameters(), lr=config.learning_rate)
 
     start_epoch = 0
+    best_loss = float("inf")
     if os.path.exists(config.checkpoint_path):
-        start_epoch = load_checkpoint(model, optimizer, config.checkpoint_path)
+        start_epoch, best_loss = load_checkpoint(model, optimizer, config.checkpoint_path)
         model = model.to(device)
-        print(f"Resumed from checkpoint: {config.checkpoint_path}, epoch {start_epoch}")
+        print(f"Resumed from checkpoint: {config.checkpoint_path}, epoch {start_epoch}, best loss {best_loss:.4f}")
 
     # Sanity shape test before training
     with torch.no_grad():
@@ -57,9 +58,15 @@ def train(config: Config) -> None:
         avg_loss = sum(losses) / len(losses) if losses else float("nan")
         print(f"Epoch {epoch + 1}/{config.epochs}, avg loss: {avg_loss:.4f}")
 
+        if avg_loss < best_loss:
+            best_loss = avg_loss
+            best_path = os.path.join(config.checkpoint_dir, "best.pt")
+            save_checkpoint(model, optimizer, epoch + 1, best_path, best_loss=best_loss)
+            print(f"New best checkpoint saved to {best_path}, avg loss: {best_loss:.4f}")
+
     os.makedirs(config.checkpoint_dir, exist_ok=True)
-    save_checkpoint(model, optimizer, config.epochs, config.checkpoint_path)
-    print(f"Model saved to {config.checkpoint_path}")
+    save_checkpoint(model, optimizer, config.epochs, config.checkpoint_path, best_loss=best_loss)
+    print(f"Final model saved to {config.checkpoint_path}")
 
 
 if __name__ == "__main__":
