@@ -33,6 +33,7 @@ class Config:
     data_root: str = "./data/mnist_raw"
     checkpoint_dir: str = "./checkpoints"
     checkpoint_path: str = "./checkpoints/final.pt"
+    best_checkpoint_path: str = "./checkpoints/best.pt"
 
     # Device
     device: str = "auto"

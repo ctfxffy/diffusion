@@ -28,7 +28,7 @@ def save_image_grid(images: torch.Tensor, path: str, nrow: int = 8) -> None:
     Image.fromarray(grid, mode="L").save(path)
 
 
-def sample(config: Config, class_label: int, num: int, output_dir: str) -> None:
+def sample(config: Config, class_label: int, num: int, output_dir: str, checkpoint_path: str) -> None:
     if class_label < 0 or class_label >= config.num_classes:
         raise ValueError(f"class_label must be in [0, {config.num_classes - 1}], got {class_label}")
 
@@ -36,11 +36,11 @@ def sample(config: Config, class_label: int, num: int, output_dir: str) -> None:
     model = ConditionalUNet(config).to(device)
     diffusion = GaussianDiffusion(config)
 
-    if not os.path.exists(config.checkpoint_path):
-        raise FileNotFoundError(f"Checkpoint not found: {config.checkpoint_path}. Please run train.py first.")
+    if not os.path.exists(checkpoint_path):
+        raise FileNotFoundError(f"Checkpoint not found: {checkpoint_path}. Please run train.py first.")
 
-    load_checkpoint(model, None, config.checkpoint_path)
-    print(f"Loaded checkpoint from {config.checkpoint_path}")
+    load_checkpoint(model, None, checkpoint_path)
+    print(f"Loaded checkpoint from {checkpoint_path}")
 
     classes = torch.full((num,), class_label, device=device, dtype=torch.long)
     images = diffusion.sample(model, (num, config.channels, config.image_size, config.image_size), classes)
@@ -56,6 +56,12 @@ if __name__ == "__main__":
     parser.add_argument("--class", type=int, dest="class_label", required=True, help="Digit class to generate (0-9)")
     parser.add_argument("--num", type=int, default=8, help="Number of images to generate")
     parser.add_argument("--out", type=str, default="samples", help="Output directory")
+    parser.add_argument(
+        "--checkpoint",
+        type=str,
+        default=CONFIG.best_checkpoint_path,
+        help="Path to checkpoint file (default: best.pt)",
+    )
     args = parser.parse_args()
 
-    sample(CONFIG, args.class_label, args.num, args.out)
+    sample(CONFIG, args.class_label, args.num, args.out, args.checkpoint)
