@@ -6,7 +6,7 @@ from configs.default import CONFIG, Config
 from data.mnist import get_mnist_dataloader
 from diffusion.ddpm import GaussianDiffusion
 from models.unet import ConditionalUNet
-from utils.checkpoint import save_checkpoint
+from utils.checkpoint import load_checkpoint, save_checkpoint
 
 
 def train(config: Config) -> None:
@@ -18,6 +18,12 @@ def train(config: Config) -> None:
     diffusion = GaussianDiffusion(config)
     optimizer = torch.optim.Adam(model.parameters(), lr=config.learning_rate)
 
+    start_epoch = 0
+    if os.path.exists(config.checkpoint_path):
+        start_epoch = load_checkpoint(model, optimizer, config.checkpoint_path)
+        model = model.to(device)
+        print(f"Resumed from checkpoint: {config.checkpoint_path}, epoch {start_epoch}")
+
     # Sanity shape test before training
     with torch.no_grad():
         x_test = torch.randn(2, config.channels, config.image_size, config.image_size, device=device)
@@ -28,7 +34,7 @@ def train(config: Config) -> None:
         print("Shape sanity check passed")
 
     model.train()
-    for epoch in range(config.epochs):
+    for epoch in range(start_epoch, config.epochs):
         losses = []
         pbar = tqdm(dataloader, desc=f"Epoch {epoch + 1}/{config.epochs}")
         for x0, labels in pbar:
