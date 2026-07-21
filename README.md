@@ -26,6 +26,14 @@ python train.py
 python sample.py --class 3 --num 8 --out samples/
 ```
 
+生成 8 张数字 3 的图片并保存到 `samples/` 目录。
+
+默认加载 `checkpoints/best.pt`，如需指定其他检查点：
+
+```bash
+python sample.py --class 3 --checkpoint checkpoints/final.pt --out samples/
+```
+
 ## 验证
 
 训练完成后，运行以下命令可生成所有类别的样本：
@@ -39,4 +47,4 @@ for i in {0..9}; do python sample.py --class $i --num 8 --out samples; done
 - 框架：PyTorch
 - 条件方式：类别嵌入 + 时间嵌入注入 ResBlock
 - 图片归一化范围：`[-1, 1]`
-- 训练时不生成中间样本，仅保存最终模型 `checkpoints/final.pt`
+- 训练时不生成中间样本，保存最终模型 `checkpoints/final.pt` 和最优模型 `checkpoints/best.pt`
