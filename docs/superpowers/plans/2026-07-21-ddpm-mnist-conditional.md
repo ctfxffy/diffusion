@@ -164,7 +164,6 @@ class Config:
     device: str = "auto"
 
     def validate(self) -> None:
-        assert self.image_size % 8 == 0, "image_size must be divisible by 8"
         assert self.num_classes == 10, "MNIST has 10 classes"
         assert self.beta_schedule in ("linear",), "only linear schedule supported"
         assert self.timesteps > 0
@@ -923,3 +922,23 @@ git commit -m "docs: add verification notes to README"
 ### Gaps
 
 无已识别缺口。
+
+---
+
+## Implementation Notes
+
+在执行过程中发现计划中的几处问题并做了修正：
+
+1. **配置校验**：移除了 `image_size % 8 == 0` 的断言，因为 MNIST 图片尺寸为 28，不能被 8 整除。
+
+2. **U-Net 架构**：原计划的 U-Net 实现存在两个问题：
+   - `ResidualBlock` 中第一个 `GroupNorm` 应该对输入通道数 `in_channels` 归一化，而不是输出通道数 `out_channels`。
+   - 下采样只应在编码器层之间进行，最后一层编码器后不应再下采样；解码器相应地只在层之间上采样。否则 28×28 输入会出现 skip connection 尺寸不匹配。
+   修正后的 U-Net 使用 `channel_mults=(1, 2, 4)`，能正确处理 28×28 输入并输出同尺寸图片。
+
+3. **`save_image_grid`**：实际实现使用 numpy 进行 grid 拼接，比计划中的纯 torch 实现更简洁可靠。
+
+4. **训练验证**：应用户要求（"别训练"），未执行 Task 7 的单 epoch dry run 和 Task 9 的完整训练验证。代码已就位，训练命令为 `python train.py`。
+
+5. **`.gitignore`**：新增 `.gitignore`，忽略 `__pycache__`、`data/mnist_raw/`、`checkpoints/`、`samples/` 等。
+
