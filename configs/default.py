@@ -25,7 +25,7 @@ class Config:
 
     # Training
     batch_size: int = 128
-    epochs: int = 50
+    epochs: int = 30
     learning_rate: float = 2e-4
     num_workers: int = 4
 
